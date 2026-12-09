@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Delivery JNJ - Pengiriman & Monitor</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Delivery JNJ">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    .tab-active { color: #2563eb; font-weight: 700; }
+    .tab-inactive { color: #64748b; }
+  </style>
+</head>
+<body class="bg-slate-100 h-screen flex flex-col overflow-hidden">
+
+  <!-- TOP BAR -->
+  <header class="bg-blue-600 text-white px-4 py-3 flex items-center justify-between shadow-md shrink-0 z-20">
+    <div class="flex items-center gap-2.5">
+      <i class="fas fa-truck-fast text-lg"></i>
+      <div>
+        <h1 class="font-bold text-sm leading-tight">Delivery JNJ</h1>
+        <p class="text-[11px] text-blue-100" id="headerSub">Formulir Pengiriman AI</p>
+      </div>
+    </div>
+    <button id="btnInstall" onclick="installPWA()" class="hidden bg-white text-blue-700 text-xs font-bold px-3 py-1.5 rounded-full shadow-sm flex items-center gap-1.5">
+      <i class="fas fa-download"></i> Install
+    </button>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 relative overflow-hidden">
+    
+    <!-- HALAMAN 1: INPUT FORM (IFRAME GAS) -->
+    <div id="pageForm" class="w-full h-full">
+      <iframe 
+        id="gasFrame"
+        src="https://script.google.com/macros/s/AKfycbxVC70VD4tfG0eYbn1a3JtJRKe8_MkvEq3Iay7XbPtaIUvTth_D8yxBzC7tnC0JBAVC/exec" 
+        class="w-full h-full border-0"
+        allow="camera; microphone; geolocation">
+      </iframe>
+    </div>
+
+    <!-- HALAMAN 2: MONITOR SURAT JALAN & BARANG -->
+    <div id="pageMonitor" class="hidden w-full h-full flex flex-col bg-slate-100">
+      
+      <!-- Search, Date Filter & Export Bar -->
+      <div class="p-3 bg-white border-b border-slate-200 shadow-sm shrink-0 space-y-2.5">
+        <!-- Baris 1: Pencarian + Refresh -->
+        <div class="flex gap-2">
+          <div class="relative flex-1">
+            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+            <input 
+              type="text" 
+              id="searchInput" 
+              oninput="filterData()" 
+              placeholder="Cari No. SJ, PO, Customer, Barang..." 
+              class="w-full pl-9 pr-8 py-2 bg-slate-100 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+            <button id="btnClearSearch" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+              <i class="fas fa-times-circle"></i>
+            </button>
+          </div>
+          <button onclick="loadMonitorData(true)" class="bg-blue-50 hover:bg-blue-100 text-blue-600 px-3.5 rounded-xl border border-blue-200 transition" title="Refresh Data">
+            <i id="refreshIcon" class="fas fa-rotate-right"></i>
+          </button>
+        </div>
+
+        <!-- Baris 2: Filter Rentang Tanggal -->
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5 ml-1">Dari Tanggal</label>
+            <input type="date" id="dateFrom" onchange="filterData()" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5 ml-1">Sampai Tanggal</label>
+            <input type="date" id="dateTo" onchange="filterData()" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+        </div>
+
+        <!-- Baris 3: Info Jumlah + Reset + Export CSV -->
+        <div class="flex justify-between items-center text-xs text-slate-500 pt-0.5">
+          <span id="resultCount" class="text-[11px] font-medium">Memuat data...</span>
+          <div class="flex items-center gap-1.5">
+            <button id="btnResetFilter" onclick="resetFilters()" class="hidden text-[11px] font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg transition">
+              <i class="fas fa-undo mr-1"></i>Reset
+            </button>
+            <button onclick="exportCSV()" class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg transition flex items-center gap-1">
+              <i class="fas fa-file-csv"></i> Export CSV
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- List Data -->
+      <div id="monitorList" class="flex-1 overflow-y-auto p-3 space-y-3 pb-6">
+        <!-- Kartu data akan dirender di sini -->
+      </div>
+    </div>
+
+  </main>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="bg-white border-t border-slate-200 flex justify-around items-center py-2 shrink-0 z-20 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
+    <button onclick="switchTab('form')" id="tabForm" class="flex flex-col items-center gap-0.5 w-1/2 tab-active">
+      <i class="fas fa-file-circle-plus text-lg"></i>
+      <span class="text-[11px]">Input Laporan</span>
+    </button>
+    <button onclick="switchTab('monitor')" id="tabMonitor" class="flex flex-col items-center gap-0.5 w-1/2 tab-inactive">
+      <i class="fas fa-clipboard-list text-lg"></i>
+      <span class="text-[11px]">Monitor SJ</span>
+    </button>
+  </nav>
+
+  <script>
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbxVC70VD4tfG0eYbn1a3JtJRKe8_MkvEq3Iay7XbPtaIUvTth_D8yxBzC7tnC0JBAVC/exec";
+    let allDeliveries = [];
+    let filteredDeliveries = [];
+    let isLoaded = false;
+    let deferredPrompt = null;
+
+    // 1. SERVICE WORKER & PWA INSTALL
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(err => console.log('SW fail:', err));
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('btnInstall').classList.remove('hidden');
+    });
+
+    async function installPWA() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        document.getElementById('btnInstall').classList.add('hidden');
+      }
+      deferredPrompt = null;
+    }
+
+    // 2. NAVIGASI TAB
+    function switchTab(tab) {
+      const pForm = document.getElementById('pageForm');
+      const pMon = document.getElementById('pageMonitor');
+      const tForm = document.getElementById('tabForm');
+      const tMon = document.getElementById('tabMonitor');
+      const sub = document.getElementById('headerSub');
+
+      if (tab === 'form') {
+        pForm.classList.remove('hidden');
+        pMon.classList.add('hidden');
+        tForm.className = 'flex flex-col items-center gap-0.5 w-1/2 tab-active';
+        tMon.className = 'flex flex-col items-center gap-0.5 w-1/2 tab-inactive';
+        sub.innerText = 'Formulir Pengiriman AI';
+      } else {
+        pForm.classList.add('hidden');
+        pMon.classList.remove('hidden');
+        tForm.className = 'flex flex-col items-center gap-0.5 w-1/2 tab-inactive';
+        tMon.className = 'flex flex-col items-center gap-0.5 w-1/2 tab-active';
+        sub.innerText = 'Monitor Surat Jalan & Barang';
+        if (!isLoaded) loadMonitorData();
+      }
+    }
+
+    // 3. AMBIL DATA MONITOR DARI GAS
+    async function loadMonitorData(force = false) {
+      const listEl = document.getElementById('monitorList');
+      const icon = document.getElementById('refreshIcon');
+
+      icon.classList.add('fa-spin');
+      if (!isLoaded || force) {
+        listEl.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm"><i class="fas fa-spinner fa-spin text-2xl mb-2 block text-blue-500"></i>Mengambil data pengiriman...</div>`;
+      }
+
+      try {
+        const res = await fetch(`${GAS_URL}?action=monitor`);
+        const json = await res.json();
+        if (json.success) {
+          allDeliveries = json.data || [];
+          isLoaded = true;
+          filterData();
+        } else {
+          listEl.innerHTML = `<div class="text-center py-10 text-red-500 text-sm">Gagal memuat: ${esc(json.message)}</div>`;
+        }
+      } catch (err) {
+        listEl.innerHTML = `<div class="text-center py-10 text-red-500 text-sm">Gagal terhubung ke server.<br><button onclick="loadMonitorData(true)" class="mt-2 px-4 py-1.5 bg-blue-600 text-white rounded-lg text-xs">Coba Lagi</button></div>`;
+      } finally {
+        icon.classList.remove('fa-spin');
+      }
+    }
+
+    // Helper: Normalisasi format tanggal ke YYYY-MM-DD agar akurat saat difilter
+    function normalizeDate(item) {
+      const raw = (item.tanggal || item.timestamp || "").trim();
+      // Format YYYY-MM-DD
+      const isoMatch = raw.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (isoMatch) {
+        return `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
+      }
+      // Format DD/MM/YYYY
+      const dmyMatch = raw.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (dmyMatch) {
+        return `${dmyMatch[3]}-${dmyMatch[2].padStart(2, '0')}-${dmyMatch[1].padStart(2, '0')}`;
+      }
+      return "";
+    }
+
+    // 4. PENCARIAN, FILTER TANGGAL & RENDER KARTU
+    function clearSearch() {
+      document.getElementById('searchInput').value = '';
+      filterData();
+    }
+
+    function resetFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('dateFrom').value = '';
+      document.getElementById('dateTo').value = '';
+      filterData();
+    }
+
+    function filterData() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const dFrom = document.getElementById('dateFrom').value;
+      const dTo = document.getElementById('dateTo').value;
+
+      document.getElementById('btnClearSearch').classList.toggle('hidden', !q);
+      document.getElementById('btnResetFilter').classList.toggle('hidden', !(q || dFrom || dTo));
+
+      filteredDeliveries = allDeliveries.filter(item => {
+        // Filter teks
+        if (q) {
+          const hay = `${item.noSJ} ${item.noPO} ${item.tujuan} ${item.barang} ${item.petugas} ${item.kendaraan} ${item.tanggal} ${item.ket}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        // Filter rentang tanggal
+        if (dFrom || dTo) {
+          const itemDate = normalizeDate(item);
+          if (!itemDate) return false;
+          if (dFrom && itemDate < dFrom) return false;
+          if (dTo && itemDate > dTo) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('resultCount').innerText = `Menampilkan ${filteredDeliveries.length} dari ${allDeliveries.length} data`;
+      renderCards(filteredDeliveries.slice(0, 100));
+    }
+
+    function renderCards(items) {
+      const listEl = document.getElementById('monitorList');
+      if (items.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm"><i class="fas fa-box-open text-3xl mb-2 block"></i>Data tidak ditemukan</div>`;
+        return;
+      }
+
+      listEl.innerHTML = items.map(item => {
+        const sjBtn = item.fotoSJ && item.fotoSJ.startsWith('http')
+          ? `<a href="${item.fotoSJ}" target="_blank" class="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200"><i class="fas fa-file-image"></i> Foto SJ</a>`
+          : '';
+
+        const firstBukti = item.fotoBukti ? item.fotoBukti.split(',')[0].trim() : '';
+        const buktiBtn = firstBukti && firstBukti.startsWith('http')
+          ? `<a href="${firstBukti}" target="_blank" class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200"><i class="fas fa-camera"></i> Serah Terima</a>`
+          : '';
+
+        return `
+          <div class="bg-white rounded-xl p-3.5 shadow-sm border border-slate-200 space-y-2">
+            <div class="flex justify-between items-start gap-2">
+              <div>
+                <span class="inline-block text-[11px] font-bold bg-blue-100 text-blue-800 px-2 py-0.5 rounded-md">SJ: ${esc(item.noSJ || '-')}</span>
+                ${item.noPO ? `<span class="inline-block text-[11px] font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md ml-1">PO: ${esc(item.noPO)}</span>` : ''}
+              </div>
+              <span class="text-[11px] text-slate-400 whitespace-nowrap">${esc(item.timestamp || item.tanggal)}</span>
+            </div>
+
+            <div>
+              <h3 class="font-bold text-slate-800 text-sm">${esc(item.tujuan || '-')}</h3>
+              <p class="text-xs text-slate-600 mt-0.5 leading-relaxed"><i class="fas fa-box text-slate-400 mr-1.5"></i>${esc(item.barang || '-')}</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+              <span><i class="fas fa-user mr-1 text-slate-400"></i>${esc(item.petugas || '-')}</span>
+              <span><i class="fas fa-truck mr-1 text-slate-400"></i>${esc(item.kendaraan || '-')}</span>
+              ${item.ket ? `<span class="text-slate-600 italic">"${esc(item.ket)}"</span>` : ''}
+            </div>
+
+            ${(sjBtn || buktiBtn) ? `<div class="flex flex-wrap gap-2 pt-1">${sjBtn}${buktiBtn}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 5. EXPORT CSV (Sesuai hasil filter saat ini)
+    function exportCSV() {
+      if (!filteredDeliveries || filteredDeliveries.length === 0) {
+        alert("Tidak ada data untuk diexport.");
+        return;
+      }
+
+      const headers = ["Timestamp", "Tanggal", "Jam", "Petugas", "Tujuan", "No SJ", "No PO", "Barang", "Kendaraan", "Keterangan", "Link Foto SJ", "Link Foto Bukti"];
+      const csvEscape = (val) => `"${String(val || "").replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`;
+
+      const rows = [
+        headers.join(","),
+        ...filteredDeliveries.map(item => [
+          item.timestamp, item.tanggal, item.jam, item.petugas,
+          item.tujuan, item.noSJ, item.noPO, item.barang,
+          item.kendaraan, item.ket, item.fotoSJ, item.fotoBukti
+        ].map(csvEscape).join(","))
+      ];
+
+      // Tambahkan BOM UTF-8 agar rapi saat dibuka di Microsoft Excel
+      const blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const today = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `Monitor_Pengiriman_JNJ_${today}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function esc(str) {
+      return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+  </script>
+</body>
+</html>
